@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gestor de Liga de Fútbol</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Estilos personalizados -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* gris claro de Tailwind */
+        }
+        /* Estilo para el scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        /* Clases para la transición del modal */
+        .modal-hidden {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+        }
+        .modal-visible {
+            display: flex;
+            opacity: 1;
+        }
+        .modal-content {
+            transform: scale(0.95);
+            transition: transform 0.3s ease-in-out;
+        }
+        .modal-visible .modal-content {
+            transform: scale(1);
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- Contenedor principal -->
+    <div class="container mx-auto p-4 md:p-8 max-w-7xl">
+        <header class="mb-8">
+            <div class="flex flex-wrap justify-between items-center gap-4">
+                <div>
+                    <h1 class="text-4xl font-bold text-gray-900">Gestor de Liga de Fútbol ⚽</h1>
+                    <p class="text-lg text-gray-600 mt-2">Administra tus equipos, jugadores y partidos en un solo lugar.</p>
+                </div>
+                <button id="load-demo-data-btn" class="bg-teal-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-teal-600 transition duration-300 flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM6.293 6.707a1 1 0 010-1.414l3-3a1 1 0 011.414 0l3 3a1 1 0 01-1.414 1.414L11 5.414V13a1 1 0 11-2 0V5.414L7.707 6.707a1 1 0 01-1.414 0z" clip-rule="evenodd" /></svg>
+                    Cargar Datos de Ejemplo
+                </button>
+            </div>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Columna Izquierda: Equipos y Jugadores -->
+            <div class="lg:col-span-1 space-y-8">
+                <!-- Sección de Equipos -->
+                <section class="bg-white p-6 rounded-xl shadow-md">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-2xl font-bold text-gray-800">Equipos</h2>
+                        <button id="add-team-btn" class="bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-700 transition duration-300 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" /></svg>
+                            Añadir
+                        </button>
+                    </div>
+                    <div id="teams-list" class="space-y-3 max-h-96 overflow-y-auto pr-2">
+                        <!-- Los equipos se cargarán aquí -->
+                        <p class="text-gray-500">Cargando equipos...</p>
+                    </div>
+                </section>
+
+                <!-- Sección de Jugadores -->
+                <section class="bg-white p-6 rounded-xl shadow-md">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-2xl font-bold text-gray-800">Jugadores</h2>
+                         <button id="add-player-btn" class="bg-green-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-green-700 transition duration-300 flex items-center gap-2 disabled:bg-gray-400 disabled:cursor-not-allowed" disabled>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M8 9a3 3 0 100-6 3 3 0 000 6zM8 11a6 6 0 016 6H2a6 6 0 016-6zM16 11a1 1 0 10-2 0v1h-1a1 1 0 100 2h1v1a1 1 0 102 0v-1h1a1 1 0 100-2h-1v-1z" /></svg>
+                            Añadir
+                        </button>
+                    </div>
+                     <select id="team-player-selector" class="w-full p-2 border border-gray-300 rounded-lg mb-4">
+                        <option value="">Selecciona un equipo para ver sus jugadores</option>
+                    </select>
+                    <div id="players-list" class="space-y-2 max-h-96 overflow-y-auto pr-2">
+                       <p class="text-gray-500">Selecciona un equipo.</p>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Columna Derecha: Jornadas y Tabla -->
+            <div class="lg:col-span-2 space-y-8">
+                <!-- Sección de Configuración y Jornadas -->
+                <section class="bg-white p-6 rounded-xl shadow-md">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">Partidos y Jornadas</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-end mb-6 p-4 bg-gray-50 rounded-lg border">
+                        <div>
+                            <label for="partidosPorEquipo" class="block text-sm font-medium text-gray-700">Partidos por equipo</label>
+                            <select id="partidosPorEquipo" class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                                <option value="1">1 (Ida)</option>
+                                <option value="2" selected>2 (Ida y Vuelta)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="fechaInicio" class="block text-sm font-medium text-gray-700">Fecha de inicio</label>
+                            <input type="date" id="fechaInicio" class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                        </div>
+                        <button id="generate-schedule-btn" class="w-full bg-indigo-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700 transition duration-300">
+                            Generar Jornadas
+                        </button>
+                    </div>
+                     <div id="schedule-container" class="space-y-6 max-h-[500px] overflow-y-auto pr-2">
+                        <!-- Las jornadas se cargarán aquí -->
+                        <p class="text-gray-500">Genera las jornadas para ver los partidos.</p>
+                    </div>
+                </section>
+
+                <!-- Sección Tabla de Posiciones -->
+                <section class="bg-white p-6 rounded-xl shadow-md">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">Tabla de Posiciones</h2>
+                    <div id="standings-table" class="overflow-x-auto">
+                        <!-- La tabla se cargará aquí -->
+                         <p class="text-gray-500">Aún no hay datos para mostrar la tabla.</p>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal para Añadir/Editar Equipo -->
+    <div id="team-modal" class="modal-hidden fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+        <div class="modal-content bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
+            <h3 id="team-modal-title" class="text-2xl font-bold mb-6">Añadir Equipo</h3>
+            <form id="team-form">
+                <input type="hidden" id="team-id">
+                <div class="mb-4">
+                    <label for="team-name" class="block text-sm font-medium text-gray-700 mb-1">Nombre del Equipo</label>
+                    <input type="text" id="team-name" class="w-full p-2 border border-gray-300 rounded-lg" required>
+                </div>
+                <div class="mb-6">
+                    <label for="team-logo" class="block text-sm font-medium text-gray-700 mb-1">URL del Logo (Opcional)</label>
+                    <input type="url" id="team-logo" class="w-full p-2 border border-gray-300 rounded-lg" placeholder="https://ejemplo.com/logo.png">
+                </div>
+                <div class="flex justify-end gap-4">
+                    <button type="button" id="cancel-team-btn" class="bg-gray-200 text-gray-800 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300">Cancelar</button>
+                    <button type="submit" class="bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-700">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para Añadir/Editar Jugador -->
+    <div id="player-modal" class="modal-hidden fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+        <div class="modal-content bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
+            <h3 id="player-modal-title" class="text-2xl font-bold mb-6">Añadir Jugador</h3>
+            <form id="player-form">
+                <input type="hidden" id="player-id">
+                <input type="hidden" id="player-team-id">
+                <div class="mb-4">
+                    <label for="player-name" class="block text-sm font-medium text-gray-700 mb-1">Nombre del Jugador</label>
+                    <input type="text" id="player-name" class="w-full p-2 border border-gray-300 rounded-lg" required>
+                </div>
+                <div class="mb-4">
+                    <label for="player-number" class="block text-sm font-medium text-gray-700 mb-1">Número</label>
+                    <input type="number" id="player-number" class="w-full p-2 border border-gray-300 rounded-lg" min="0" required>
+                </div>
+                <div class="mb-6">
+                    <label for="player-position" class="block text-sm font-medium text-gray-700 mb-1">Posición</label>
+                    <select id="player-position" class="w-full p-2 border border-gray-300 rounded-lg" required>
+                        <option>Portero</option>
+                        <option>Defensa</option>
+                        <option>Mediocampista</option>
+                        <option>Delantero</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-4">
+                    <button type="button" id="cancel-player-btn" class="bg-gray-200 text-gray-800 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300">Cancelar</button>
+                    <button type="submit" class="bg-green-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-green-700">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Modal de Confirmación -->
+    <div id="confirm-modal" class="modal-hidden fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+        <div class="modal-content bg-white p-8 rounded-xl shadow-2xl w-full max-w-sm text-center">
+            <h3 id="confirm-title" class="text-xl font-bold mb-4">¿Estás seguro?</h3>
+            <p id="confirm-message" class="text-gray-600 mb-6">Esta acción no se puede deshacer.</p>
+            <div class="flex justify-center gap-4">
+                <button id="cancel-confirm-btn" class="bg-gray-200 text-gray-800 font-semibold py-2 px-6 rounded-lg hover:bg-gray-300">Cancelar</button>
+                <button id="accept-confirm-btn" class="bg-red-600 text-white font-semibold py-2 px-6 rounded-lg hover:bg-red-700">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Firebase -->
+    <script type="module">
+        // Importaciones de Firebase
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, getDocs, onSnapshot, updateDoc, deleteDoc, writeBatch, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- CONFIGURACIÓN DE FIREBASE ---
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : { apiKey: "...", authDomain: "...", projectId: "..."};
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-liga-app';
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Referencias a colecciones
+        const teamsCollection = collection(db, `artifacts/${appId}/public/data/teams`);
+        const playersCollection = collection(db, `artifacts/${appId}/public/data/players`);
+        const matchesCollection = collection(db, `artifacts/${appId}/public/data/matches`);
+
+        // --- ESTADO GLOBAL ---
+        let teams = [];
+        let matches = [];
+        let currentUserId = null;
+        let selectedTeamIdForPlayers = null;
+        let confirmCallback = null;
+
+        // --- INICIALIZACIÓN ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // This function handles the authentication process.
+            const authenticate = async () => {
+                try {
+                    // Use the provided custom token if available, otherwise sign in anonymously.
+                    // This is crucial for the environment to grant Firestore permissions.
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                } catch (error) {
+                    console.error("Authentication failed:", error);
+                }
+            };
+
+            // This listener reacts to changes in the authentication state.
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    if (!currentUserId) {
+                        currentUserId = user.uid;
+                        console.log("User authenticated successfully:", currentUserId);
+                        setupListeners();
+                        setupUI();
+                    }
+                } else {
+                    console.log("User is not authenticated.");
+                }
+            });
+
+            authenticate();
+            document.getElementById('fechaInicio').valueAsDate = new Date();
+        });
+
+        // --- MANEJO DE MODALES ---
+        const teamModal = document.getElementById('team-modal');
+        const playerModal = document.getElementById('player-modal');
+        const confirmModal = document.getElementById('confirm-modal');
+
+        function openModal(modal) {
+            modal.classList.remove('modal-hidden');
+            modal.classList.add('modal-visible');
+        }
+
+        function closeModal(modal) {
+            modal.classList.add('modal-hidden');
+            modal.classList.remove('modal-visible');
+        }
+        
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            openModal(confirmModal);
+        }
+
+        // --- LÓGICA DE UI Y EVENTOS ---
+        function setupUI() {
+            // Botón para cargar datos de ejemplo
+            document.getElementById('load-demo-data-btn').addEventListener('click', handleLoadDemoData);
+
+            // Modales de Equipo
+            document.getElementById('add-team-btn').addEventListener('click', () => {
+                document.getElementById('team-form').reset();
+                document.getElementById('team-id').value = '';
+                document.getElementById('team-modal-title').textContent = 'Añadir Equipo';
+                openModal(teamModal);
+            });
+            document.getElementById('cancel-team-btn').addEventListener('click', () => closeModal(teamModal));
+            document.getElementById('team-form').addEventListener('submit', handleSaveTeam);
+
+            // Modales de Jugador
+            document.getElementById('add-player-btn').addEventListener('click', () => {
+                 if (!selectedTeamIdForPlayers) return;
+                 document.getElementById('player-form').reset();
+                 document.getElementById('player-id').value = '';
+                 document.getElementById('player-team-id').value = selectedTeamIdForPlayers;
+                 document.getElementById('player-modal-title').textContent = 'Añadir Jugador';
+                 openModal(playerModal);
+            });
+            document.getElementById('cancel-player-btn').addEventListener('click', () => closeModal(playerModal));
+            document.getElementById('player-form').addEventListener('submit', handleSavePlayer);
+            
+            // Selector de equipo para jugadores
+            document.getElementById('team-player-selector').addEventListener('change', (e) => {
+                selectedTeamIdForPlayers = e.target.value;
+                document.getElementById('add-player-btn').disabled = !selectedTeamIdForPlayers;
+                renderPlayers();
+            });
+            
+            // Modal de confirmación
+            document.getElementById('cancel-confirm-btn').addEventListener('click', () => closeModal(confirmModal));
+            document.getElementById('accept-confirm-btn').addEventListener('click', () => {
+                if (confirmCallback) {
+                    confirmCallback();
+                }
+                closeModal(confirmModal);
+            });
+
+            // Generar Jornadas
+            document.getElementById('generate-schedule-btn').addEventListener('click', generateSchedule);
+        }
+
+        // --- LISTENERS DE FIRESTORE ---
+        function setupListeners() {
+            // Listener para equipos
+            onSnapshot(teamsCollection, (snapshot) => {
+                teams = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderTeams();
+                updateTeamSelector();
+                renderStandings();
+            });
+
+            // Listener para partidos
+            onSnapshot(matchesCollection, (snapshot) => {
+                matches = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderSchedule();
+                renderStandings();
+            });
+        }
+        
+        // --- RENDERIZADO ---
+        function renderTeams() {
+            const list = document.getElementById('teams-list');
+            if (teams.length === 0) {
+                list.innerHTML = '<p class="text-gray-500 text-center py-4">No hay equipos. ¡Crea el primero o carga los datos de ejemplo!</p>';
+                return;
+            }
+            list.innerHTML = teams.map(team => `
+                <div class="flex items-center justify-between bg-gray-50 p-3 rounded-lg hover:bg-gray-100 transition">
+                    <div class="flex items-center gap-3">
+                        <img src="${team.logo || generateAvatar(team.name)}" alt="Logo" class="w-10 h-10 rounded-full object-cover bg-gray-200" onerror="this.src='${generateAvatar(team.name)}'">
+                        <span class="font-semibold">${team.name}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button class="edit-team-btn p-2 text-gray-500 hover:text-blue-600" data-id="${team.id}"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z" /><path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd" /></svg></button>
+                        <button class="delete-team-btn p-2 text-gray-500 hover:text-red-600" data-id="${team.id}"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm4 0a1 1 0 012 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd" /></svg></button>
+                    </div>
+                </div>
+            `).join('');
+
+            // Añadir event listeners a los nuevos botones
+            document.querySelectorAll('.edit-team-btn').forEach(btn => btn.addEventListener('click', (e) => handleEditTeam(e.currentTarget.dataset.id)));
+            document.querySelectorAll('.delete-team-btn').forEach(btn => btn.addEventListener('click', (e) => handleDeleteTeam(e.currentTarget.dataset.id)));
+        }
+
+        async function renderPlayers() {
+            const list = document.getElementById('players-list');
+            if (!selectedTeamIdForPlayers) {
+                list.innerHTML = '<p class="text-gray-500">Selecciona un equipo.</p>';
+                return;
+            }
+            
+            list.innerHTML = '<p class="text-gray-500">Cargando jugadores...</p>';
+            const q = query(playersCollection, where("teamId", "==", selectedTeamIdForPlayers));
+            const querySnapshot = await getDocs(q);
+            const players = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+            if (players.length === 0) {
+                list.innerHTML = '<p class="text-gray-500 text-center py-4">Este equipo no tiene jugadores.</p>';
+                return;
+            }
+            list.innerHTML = players.sort((a,b) => a.number - b.number).map(player => `
+                 <div class="flex items-center justify-between bg-gray-50 p-3 rounded-lg hover:bg-gray-100 transition">
+                    <div class="flex items-center gap-3">
+                        <span class="font-bold text-blue-600 w-6 text-center">${player.number}</span>
+                        <div class="flex-grow">
+                            <p class="font-semibold">${player.name}</p>
+                            <p class="text-sm text-gray-500">${player.position}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button class="edit-player-btn p-2 text-gray-500 hover:text-blue-600" data-id="${player.id}"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z" /><path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd" /></svg></button>
+                        <button class="delete-player-btn p-2 text-gray-500 hover:text-red-600" data-id="${player.id}"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm4 0a1 1 0 012 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd" /></svg></button>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.querySelectorAll('.edit-player-btn').forEach(btn => btn.addEventListener('click', (e) => handleEditPlayer(e.currentTarget.dataset.id, players)));
+            document.querySelectorAll('.delete-player-btn').forEach(btn => btn.addEventListener('click', (e) => handleDeletePlayer(e.currentTarget.dataset.id)));
+        }
+        
+        function renderSchedule() {
+            const container = document.getElementById('schedule-container');
+            if (matches.length === 0) {
+                container.innerHTML = '<p class="text-gray-500">Genera las jornadas para ver los partidos.</p>';
+                return;
+            }
+            
+            const matchesByDate = matches.reduce((acc, match) => {
+                const date = new Date(match.date.seconds * 1000).toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                if (!acc[date]) {
+                    acc[date] = [];
+                }
+                acc[date].push(match);
+                return acc;
+            }, {});
+
+            const sortedDates = Object.keys(matchesByDate).sort((a, b) => {
+                 const dateA = matchesByDate[a][0].date.seconds;
+                 const dateB = matchesByDate[b][0].date.seconds;
+                 return dateA - dateB;
+            });
+
+            container.innerHTML = sortedDates.map((date, index) => {
+                const jornadaMatches = matchesByDate[date];
+                return `
+                    <div>
+                        <h4 class="text-lg font-bold text-indigo-700 mb-2">Jornada ${index + 1} - ${date}</h4>
+                        <div class="space-y-2">
+                            ${jornadaMatches.map(match => {
+                                const team1 = teams.find(t => t.id === match.team1Id);
+                                const team2 = teams.find(t => t.id === match.team2Id);
+                                if (!team1 || !team2) return ''; // Si un equipo fue borrado, no mostrar el partido
+                                
+                                return `
+                                <div class="grid grid-cols-10 gap-2 items-center bg-gray-50 p-2 rounded-lg">
+                                    <div class="col-span-3 flex items-center gap-2 justify-end">
+                                        <span class="font-semibold text-right hidden sm:block">${team1.name}</span>
+                                        <img src="${team1.logo || generateAvatar(team1.name)}" class="w-8 h-8 rounded-full object-cover" onerror="this.src='${generateAvatar(team1.name)}'">
+                                    </div>
+                                    <div class="col-span-4 flex items-center justify-center gap-2">
+                                        <input type="number" min="0" class="score-input w-12 text-center bg-white border rounded" data-match-id="${match.id}" data-team="1" ${match.score1 !== null ? `value="${match.score1}"` : ''}>
+                                        <span>-</span>
+                                        <input type="number" min="0" class="score-input w-12 text-center bg-white border rounded" data-match-id="${match.id}" data-team="2" ${match.score2 !== null ? `value="${match.score2}"` : ''}>
+                                        <button class="save-score-btn p-1 text-gray-400 hover:text-green-600" data-match-id="${match.id}"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></button>
+                                    </div>
+                                    <div class="col-span-3 flex items-center gap-2">
+                                        <img src="${team2.logo || generateAvatar(team2.name)}" class="w-8 h-8 rounded-full object-cover" onerror="this.src='${generateAvatar(team2.name)}'">
+                                        <span class="font-semibold text-left hidden sm:block">${team2.name}</span>
+                                    </div>
+                                </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            document.querySelectorAll('.save-score-btn').forEach(btn => btn.addEventListener('click', (e) => handleSaveScore(e.currentTarget.dataset.matchId)));
+        }
+
+        function renderStandings() {
+            const container = document.getElementById('standings-table');
+            if (teams.length < 2) {
+                container.innerHTML = '<p class="text-gray-500">Necesitas al menos 2 equipos para ver la tabla.</p>';
+                return;
+            }
+
+            const stats = teams.map(team => ({
+                ...team,
+                pj: 0, g: 0, e: 0, p: 0, gf: 0, gc: 0, pts: 0
+            }));
+
+            matches.forEach(match => {
+                if (match.score1 === null || match.score2 === null) return;
+
+                const team1 = stats.find(t => t.id === match.team1Id);
+                const team2 = stats.find(t => t.id === match.team2Id);
+                if (!team1 || !team2) return;
+
+                team1.pj++; team2.pj++;
+                team1.gf += match.score1; team1.gc += match.score2;
+                team2.gf += match.score2; team2.gc += match.score1;
+
+                if (match.score1 > match.score2) {
+                    team1.g++; team2.p++; team1.pts += 3;
+                } else if (match.score2 > match.score1) {
+                    team2.g++; team1.p++; team2.pts += 3;
+                } else {
+                    team1.e++; team2.e++; team1.pts++; team2.pts++;
+                }
+            });
+
+            stats.sort((a, b) => {
+                if (b.pts !== a.pts) return b.pts - a.pts;
+                const diffA = a.gf - a.gc;
+                const diffB = b.gf - b.gc;
+                if (diffB !== diffA) return diffB - diffA;
+                return b.gf - a.gf;
+            });
+
+            container.innerHTML = `
+                <table class="w-full text-sm text-left text-gray-500">
+                    <thead class="text-xs text-gray-700 uppercase bg-gray-100">
+                        <tr>
+                            <th scope="col" class="px-4 py-3">Pos</th>
+                            <th scope="col" class="px-6 py-3">Equipo</th>
+                            <th scope="col" class="px-2 py-3 text-center">Pts</th>
+                            <th scope="col" class="px-2 py-3 text-center">PJ</th>
+                            <th scope="col" class="px-2 py-3 text-center">G</th>
+                            <th scope="col" class="px-2 py-3 text-center">E</th>
+                            <th scope="col" class="px-2 py-3 text-center">P</th>
+                            <th scope="col" class="px-2 py-3 text-center">GF</th>
+                            <th scope="col" class="px-2 py-3 text-center">GC</th>
+                            <th scope="col" class="px-2 py-3 text-center">DIF</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${stats.map((team, index) => `
+                            <tr class="bg-white border-b hover:bg-gray-50">
+                                <td class="px-4 py-4 font-medium text-gray-900">${index + 1}</td>
+                                <th scope="row" class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap flex items-center gap-3">
+                                    <img src="${team.logo || generateAvatar(team.name)}" class="w-8 h-8 rounded-full object-cover" onerror="this.src='${generateAvatar(team.name)}'">
+                                    ${team.name}
+                                </th>
+                                <td class="px-2 py-4 text-center font-bold">${team.pts}</td>
+                                <td class="px-2 py-4 text-center">${team.pj}</td>
+                                <td class="px-2 py-4 text-center">${team.g}</td>
+                                <td class="px-2 py-4 text-center">${team.e}</td>
+                                <td class="px-2 py-4 text-center">${team.p}</td>
+                                <td class="px-2 py-4 text-center">${team.gf}</td>
+                                <td class="px-2 py-4 text-center">${team.gc}</td>
+                                <td class="px-2 py-4 text-center">${team.gf - team.gc}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+        
+        function updateTeamSelector() {
+            const selector = document.getElementById('team-player-selector');
+            const currentVal = selector.value;
+            selector.innerHTML = '<option value="">Selecciona un equipo</option>' + teams.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+            // Re-seleccionar si es posible
+            if(teams.find(t => t.id === currentVal)) {
+                selector.value = currentVal;
+            } else {
+                selectedTeamIdForPlayers = null;
+                document.getElementById('add-player-btn').disabled = true;
+                renderPlayers();
+            }
+        }
+        
+        // --- DATOS DE EJEMPLO ---
+        const DEMO_TEAMS = [
+            { name: "Halcones Cósmicos", logo: "https://i.imgur.com/2Xj2FJ7.png" },
+            { name: "Tiburones Galácticos", logo: "https://i.imgur.com/bJhL8qa.png" },
+            { name: "Toros Nebulares", logo: "https://i.imgur.com/4QlfvG1.png" },
+            { name: "Águilas Siderales", logo: "https://i.imgur.com/qs1nkro.png" },
+            { name: "Leones Estelares", logo: "https://i.imgur.com/8ZyWqlG.png" },
+            { name: "Panteras Eclipse", logo: "https://i.imgur.com/7y0XGq1.png" },
+            { name: "Lobos Cometa", logo: "https://i.imgur.com/IvVmVu7.png" },
+        ];
+        const DEMO_PLAYER_POSITIONS = ["Portero", "Defensa", "Defensa", "Mediocampista", "Mediocampista", "Delantero", "Delantero"];
+
+        async function handleLoadDemoData() {
+            openConfirmModal(
+                'Cargar Datos de Ejemplo',
+                'Esto borrará TODOS los equipos, jugadores y partidos actuales. ¿Estás seguro de que quieres continuar?',
+                async () => {
+                    console.log("Iniciando carga de datos de ejemplo...");
+                    try {
+                        // 1. Borrar todos los datos existentes en un solo lote
+                        const deleteBatch = writeBatch(db);
+                        const [teamsSnapshot, playersSnapshot, matchesSnapshot] = await Promise.all([
+                            getDocs(teamsCollection),
+                            getDocs(playersCollection),
+                            getDocs(matchesCollection)
+                        ]);
+                        
+                        teamsSnapshot.forEach(doc => deleteBatch.delete(doc.ref));
+                        playersSnapshot.forEach(doc => deleteBatch.delete(doc.ref));
+                        matchesSnapshot.forEach(doc => deleteBatch.delete(doc.ref));
+                        
+                        await deleteBatch.commit();
+                        console.log("Datos antiguos borrados.");
+
+                        // 2. Crear nuevos equipos y jugadores
+                        const createBatch = writeBatch(db);
+                        for (const team of DEMO_TEAMS) {
+                            const teamRef = doc(teamsCollection); // Generar referencia con ID automático
+                            createBatch.set(teamRef, { name: team.name, logo: team.logo });
+
+                            for (let i = 0; i < 7; i++) {
+                                const playerRef = doc(playersCollection); // Generar referencia
+                                createBatch.set(playerRef, {
+                                    teamId: teamRef.id,
+                                    name: `${team.name.split(' ')[0]} Jugador ${i + 1}`,
+                                    number: i + 1,
+                                    position: DEMO_PLAYER_POSITIONS[i]
+                                });
+                            }
+                        }
+                        await createBatch.commit();
+                        console.log("Datos de ejemplo cargados con éxito.");
+
+                    } catch (error) {
+                        console.error("Error al cargar los datos de ejemplo:", error);
+                    }
+                }
+            );
+        }
+
+        // --- MANEJO DE DATOS (CRUD) ---
+        async function handleSaveTeam(e) {
+            e.preventDefault();
+            const id = document.getElementById('team-id').value;
+            const name = document.getElementById('team-name').value.trim();
+            const logo = document.getElementById('team-logo').value.trim();
+            if (!name) return;
+
+            const teamData = { name, logo };
+            try {
+                if (id) {
+                    await updateDoc(doc(db, teamsCollection.path, id), teamData);
+                } else {
+                    await addDoc(teamsCollection, teamData);
+                }
+                closeModal(teamModal);
+            } catch (error) {
+                console.error("Error guardando equipo:", error);
+            }
+        }
+
+        function handleEditTeam(id) {
+            const team = teams.find(t => t.id === id);
+            if (!team) return;
+            document.getElementById('team-id').value = id;
+            document.getElementById('team-name').value = team.name;
+            document.getElementById('team-logo').value = team.logo || '';
+            document.getElementById('team-modal-title').textContent = 'Editar Equipo';
+            openModal(teamModal);
+        }
+
+        function handleDeleteTeam(id) {
+            openConfirmModal(
+                'Eliminar Equipo',
+                '¿Seguro que quieres eliminar este equipo? Se borrarán también todos sus jugadores y partidos asociados.',
+                async () => {
+                    try {
+                        const batch = writeBatch(db);
+                        // Borrar equipo
+                        batch.delete(doc(db, teamsCollection.path, id));
+                        
+                        // Borrar jugadores del equipo
+                        const playersQuery = query(playersCollection, where("teamId", "==", id));
+                        const playersSnapshot = await getDocs(playersQuery);
+                        playersSnapshot.forEach(playerDoc => batch.delete(playerDoc.ref));
+                        
+                        // Borrar partidos del equipo
+                        const matchesQuery1 = query(matchesCollection, where("team1Id", "==", id));
+                        const matchesSnapshot1 = await getDocs(matchesQuery1);
+                        matchesSnapshot1.forEach(matchDoc => batch.delete(matchDoc.ref));
+
+                        const matchesQuery2 = query(matchesCollection, where("team2Id", "==", id));
+                        const matchesSnapshot2 = await getDocs(matchesQuery2);
+                        matchesSnapshot2.forEach(matchDoc => batch.delete(matchDoc.ref));
+
+                        await batch.commit();
+                        console.log("Equipo y datos asociados eliminados.");
+                    } catch (error) {
+                        console.error("Error eliminando equipo:", error);
+                    }
+                }
+            );
+        }
+        
+        async function handleSavePlayer(e) {
+            e.preventDefault();
+            const id = document.getElementById('player-id').value;
+            const teamId = document.getElementById('player-team-id').value;
+            const name = document.getElementById('player-name').value.trim();
+            const number = parseInt(document.getElementById('player-number').value);
+            const position = document.getElementById('player-position').value;
+            if (!name || isNaN(number) || !position || !teamId) return;
+            
+            const playerData = { teamId, name, number, position };
+            try {
+                if(id) {
+                    await updateDoc(doc(db, playersCollection.path, id), playerData);
+                } else {
+                    await addDoc(playersCollection, playerData);
+                }
+                closeModal(playerModal);
+                renderPlayers(); // Re-render para mostrar los cambios
+            } catch (error) {
+                console.error("Error guardando jugador:", error);
+            }
+        }
+        
+        async function handleEditPlayer(id, players) {
+            const player = players.find(p => p.id === id);
+            if (!player) return;
+            document.getElementById('player-id').value = id;
+            document.getElementById('player-team-id').value = player.teamId;
+            document.getElementById('player-name').value = player.name;
+            document.getElementById('player-number').value = player.number;
+            document.getElementById('player-position').value = player.position;
+            document.getElementById('player-modal-title').textContent = 'Editar Jugador';
+            openModal(playerModal);
+        }
+
+        function handleDeletePlayer(id) {
+            openConfirmModal(
+                'Eliminar Jugador',
+                '¿Seguro que quieres eliminar a este jugador?',
+                async () => {
+                    try {
+                        await deleteDoc(doc(db, playersCollection.path, id));
+                        renderPlayers();
+                    } catch (error) {
+                        console.error("Error eliminando jugador:", error);
+                    }
+                }
+            );
+        }
+        
+        async function handleSaveScore(matchId) {
+            const score1Input = document.querySelector(`input[data-match-id="${matchId}"][data-team="1"]`);
+            const score2Input = document.querySelector(`input[data-match-id="${matchId}"][data-team="2"]`);
+            
+            const score1 = score1Input.value === '' ? null : parseInt(score1Input.value);
+            const score2 = score2Input.value === '' ? null : parseInt(score2Input.value);
+
+            if ((score1 !== null && isNaN(score1)) || (score2 !== null && isNaN(score2))) {
+                console.error("Resultado inválido");
+                return;
+            }
+            
+            try {
+                await updateDoc(doc(db, matchesCollection.path, matchId), { score1, score2 });
+                console.log("Resultado guardado");
+            } catch(error) {
+                console.error("Error guardando resultado:", error);
+            }
+        }
+
+        // --- LÓGICA DE JORNADAS ---
+        async function generateSchedule() {
+            if (teams.length < 2) {
+                alert("Necesitas al menos 2 equipos para generar jornadas.");
+                return;
+            }
+            const fechaInicioInput = document.getElementById('fechaInicio').value;
+            if (!fechaInicioInput) {
+                alert("Por favor, selecciona una fecha de inicio.");
+                return;
+            }
+            
+            openConfirmModal(
+                'Generar Jornadas',
+                'Esto borrará todos los partidos existentes y creará un nuevo calendario. ¿Continuar?',
+                async () => {
+                    try {
+                        // 1. Borrar partidos antiguos
+                        const oldMatches = await getDocs(matchesCollection);
+                        const batchDelete = writeBatch(db);
+                        oldMatches.forEach(matchDoc => batchDelete.delete(matchDoc.ref));
+                        await batchDelete.commit();
+
+                        // 2. Generar nuevos partidos
+                        const rounds = parseInt(document.getElementById('partidosPorEquipo').value);
+                        const startDate = new Date(fechaInicioInput);
+                        
+                        let pairings = [];
+                        for (let i = 0; i < teams.length; i++) {
+                            for (let j = i + 1; j < teams.length; j++) {
+                                pairings.push({ team1Id: teams[i].id, team2Id: teams[j].id });
+                            }
+                        }
+                        
+                        if (rounds === 2) {
+                            const returnPairings = pairings.map(p => ({ team1Id: p.team2Id, team2Id: p.team1Id }));
+                            pairings = pairings.concat(returnPairings);
+                        }
+                        
+                        // Algoritmo Round-Robin para organizar jornadas
+                        const numTeams = teams.length;
+                        const numRounds = numTeams - 1;
+                        const half = numTeams / 2;
+                        let teamIds = teams.map(t => t.id);
+                        if (numTeams % 2 !== 0) {
+                           teamIds.push(null); // Equipo fantasma para impares
+                        }
+                        
+                        const batchWrite = writeBatch(db);
+                        let matchDate = new Date(startDate);
+
+                        for (let r = 0; r < (rounds === 2 ? numRounds * 2 : numRounds); r++) {
+                            for (let i = 0; i < half; i++) {
+                                const team1Id = teamIds[i];
+                                const team2Id = teamIds[teamIds.length - 1 - i];
+                                if (team1Id && team2Id) {
+                                    const matchDocRef = doc(matchesCollection);
+                                    batchWrite.set(matchDocRef, {
+                                        team1Id: r % 2 === 0 ? team1Id : team2Id, // Alternar local/visitante
+                                        team2Id: r % 2 === 0 ? team2Id : team1Id,
+                                        score1: null,
+                                        score2: null,
+                                        date: new Date(matchDate)
+                                    });
+                                }
+                            }
+                            // Rotar equipos
+                            const last = teamIds.pop();
+                            teamIds.splice(1, 0, last);
+                            matchDate.setDate(matchDate.getDate() + 7); // Asumimos 1 jornada por semana
+                        }
+
+                        await batchWrite.commit();
+                        console.log("Jornadas generadas con éxito.");
+
+                    } catch (error) {
+                        console.error("Error generando jornadas:", error);
+                    }
+                }
+            );
+        }
+        
+        // --- UTILIDADES ---
+        function generateAvatar(name) {
+            const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+            const color = stringToColor(name);
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+                <rect width="100" height="100" fill="${color}"></rect>
+                <text x="50" y="55" font-size="45" font-family="Inter, sans-serif" fill="#FFF" font-weight="600" text-anchor="middle" alignment-baseline="middle">${initials}</text>
+            </svg>`;
+            return `data:image/svg+xml;base64,${btoa(svg)}`;
+        }
+
+        function stringToColor(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                hash = str.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            let color = '#';
+            for (let i = 0; i < 3; i++) {
+                const value = (hash >> (i * 8)) & 0xFF;
+                color += ('00' + value.toString(16)).substr(-2);
+            }
+            return color;
+        }
+
+    </script>
+</body>
+</html>
